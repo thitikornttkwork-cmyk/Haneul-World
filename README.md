@@ -9,7 +9,7 @@ An original Korean-learning 3D web RPG. Open the city, explore a fantasy Korean-
 Physical WASD or arrow keys, space to jump, E to interact, mouse/touch drag rotates the camera, mobile joystick, 1–4 magic skills, G emotes, L self-study. Settings changes name, character, snow, language, voice and music.
 
 ## Content and limits
-420 original vocabulary cards with translated examples, seven learning games, 600 quest prompts across six difficulty bands (not an official complete TOPIK corpus), 100 town NPCs, 10 story chapters and five endings. Quest prompts use structured scenario variants. Korean speech uses the device's Korean TTS voice. Online public city is a small experimental, in-memory relay; state is not durable and may split or reset when hosting scales. No sign-in or room code. Translation uses known in-game phrases, browser translation when available, or MyMemory; third-party limits and privacy apply. Never enter sensitive data.
+600 original vocabulary cards (100 per difficulty band) with translated examples, seven learning games, 600 quest prompts across six difficulty bands (not an official complete TOPIK corpus), 100 town NPCs, 10 story chapters and five endings. Quest prompts use structured scenario variants. Korean speech uses the device's Korean TTS voice. Online public city is a small experimental, in-memory relay; state is not durable and may split or reset when hosting scales. No sign-in or room code. Translation uses known in-game phrases, browser translation when available, or MyMemory; third-party limits and privacy apply. Never enter sensitive data.
 WebGL2 required for 3D; study-only fallback remains available. The cover is original concept artwork, not actual 3D gameplay.
 
 ## Asset credits

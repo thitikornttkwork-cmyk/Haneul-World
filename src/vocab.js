@@ -1,3 +1,4 @@
+import {finalVocab} from './final-vocab.js';
 import {extra} from './extra.js';
 import {more} from './more.js';
 import {missions} from './missions.js';
@@ -181,4 +182,6 @@ const base=(raw+'\n'+extra+'\n'+more).split('\n').map((line,id)=>{const [level,k
 const seen=new Set();
 export const vocab=base.filter(w=>{if(seen.has(w.ko))return false;seen.add(w.ko);return true});
 for(const m of missions) for(let i=0;i<m.topics.length;i++){let t=m.topics[i],q=m.questions[i*10].question;if(!seen.has(t.ko)){seen.add(t.ko);vocab.push({id:base.length+vocab.length,level:m.level,...t,sentence:q.ko,sen:q.en,sth:q.th})}}
+let nextId=Math.max(...vocab.map(w=>w.id))+1;
+for(const line of finalVocab.split('\n')){const [level,ko,en,th,sentence,sen,sth]=line.split('|');if(!seen.has(ko)){seen.add(ko);vocab.push({id:nextId++,level:Number(level),ko,en,th,sentence,sen,sth})}}
 export const levelNames=['Beginner','Elementary','Intermediate','Upper intermediate','Advanced','Expert'];
