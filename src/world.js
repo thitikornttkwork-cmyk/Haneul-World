@@ -118,7 +118,7 @@ export function makeWorld(canvas,onNear,onReady){
    if(g.userData.model)g.userData.body.remove(g.userData.model);const model=cloneSkeleton(source);model.rotation.y=Math.PI;
    model.updateMatrixWorld(true);const bound=new T.Box3().setFromObject(model),height=bound.max.y-bound.min.y;let size=2.25/Math.max(.1,height);model.scale.setScalar(size);model.position.y=-bound.min.y*size;model.position.x=-(bound.max.x+bound.min.x)*size/2;g.userData.body.add(model);
    model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false}});
-   let bone=n=>model.getObjectByName('J_Bip_'+n),u=g.userData;u.model=model;u.loaded=true;u.legs=[bone('L_UpperLeg'),bone('R_UpperLeg')];u.knees=[bone('L_LowerLeg'),bone('R_LowerLeg')];u.arms=[bone('L_UpperArm'),bone('R_UpperArm')];u.elbows=[bone('L_LowerArm'),bone('R_LowerArm')];u.spine=bone('C_Spine');u.head=bone('C_Head');u.placeholder.visible=false;
+   let bone=n=>model.getObjectByName('J_Bip_'+n),u=g.userData;u.model=model;u.loaded=true;u.legs=[bone('L_UpperLeg'),bone('R_UpperLeg')];u.knees=[bone('L_LowerLeg'),bone('R_LowerLeg')];u.feet=[bone('L_Foot'),bone('R_Foot')];u.arms=[bone('L_UpperArm'),bone('R_UpperArm')];u.elbows=[bone('L_LowerArm'),bone('R_LowerArm')];u.spine=bone('C_Spine');u.head=bone('C_Head');u.placeholder.visible=false;
    for(let i=0;i<2;i++)if(u.arms[i])u.arms[i].rotation.z=i===0?1.22:-1.22;
  }
  function character(color='#5385a6',hair='#342e35',skin='#f0c1a1',scale=1,index=0){
@@ -147,27 +147,45 @@ export function makeWorld(canvas,onNear,onReady){
  function resize(){let w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
  function blocked(x,z){return blockers.some(o=>Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d)}
  function animateChar(g,walk,t,dancing=false,emote='',running=false,inAir=false){
- let u=g.userData;if(!u.loaded)return;u.body.position.y=walk?Math.abs(Math.sin(t*10))*.045:dancing?Math.abs(Math.sin(t*6))*.09:0;for(let i=0;i<2;i++){
-   let phase=t*(running?15:10)+i*Math.PI,r=i===0?1:-1;
-   if(u.legs[i])u.legs[i].rotation.x=walk?Math.sin(phase)*(running?.80:.51):inAir?-.35:0;
-   if(u.knees[i])u.knees[i].rotation.x=walk?Math.max(0,-Math.sin(phase))*(running?.85:.48):inAir?.65:0;
-   if(u.arms[i]){u.arms[i].rotation.z=r*(dancing?.94+Math.sin(t*6+i)*.56:1.24);u.arms[i].rotation.x=walk?Math.sin(phase+Math.PI)*(running?.85:.52):inAir?-.55:0;}
-   if(u.elbows[i]){u.elbows[i].rotation.x=walk?-.18:0;u.elbows[i].rotation.z=0;}
+ let u=g.userData;if(!u.loaded)return;
+ // A continuous locomotion state: blend from breathing through walk/run, with
+ // foot lift, knees, arms, hip and spine motion instead of snapping poses.
+ let m=u.motion||(u.motion={time:t,phase:0,weight:0,run:0,landing:0,air:false,emote:'',since:t});
+ let dt=Math.min(.07,Math.max(0,t-m.time));m.time=t;
+ m.weight+=(Number(walk&&!inAir)-m.weight)*Math.min(1,dt*16);
+ m.run+=(Number(running)-m.run)*Math.min(1,dt*12);
+ if(m.air&&!inAir)m.landing=1;m.air=inAir;m.landing=Math.max(0,m.landing-dt*5);
+ if(emote!==m.emote){m.emote=emote;m.since=t;}
+ let w=m.weight,rn=m.run,p=m.phase+=dt*(10+rn*7)*w,gesture=t-m.since;
+ let relax=Math.sin(t*2)*.018,step=Math.abs(Math.sin(p)),land=Math.sin(m.landing*Math.PI)*.13;
+ let pose=(b,x=0,y=0,z=0)=>{if(b){let k=Math.min(1,dt*21);b.rotation.x+=(x-b.rotation.x)*k;b.rotation.y+=(y-b.rotation.y)*k;b.rotation.z+=(z-b.rotation.z)*k;}};
+ u.body.position.y=relax+w*step*(.07+rn*.075)-land;
+ let sx=rn*.24*w,sz=Math.sin(p)*.07*w,headX=-sx*.35;
+ for(let i=0;i<2;i++){
+  let sign=i===0?1:-1,ph=p+i*Math.PI,swing=Math.sin(ph),lift=Math.max(0,-swing);
+  let thigh=w*swing*(.65+rn*.32),knee=w*lift*(.85+rn*.40),ankle=-w*lift*.28;
+  let ar=-w*swing*(.62+rn*.39),az=sign*(1.24-w*.06),el=-.16-w*(.28+rn*.60)*(.5+.5*Math.cos(ph));
+  if(dancing){thigh+=Math.sin(t*7+i*2.7)*.45;knee+=Math.max(0,Math.sin(t*7+i*2.7))*.65;ar=Math.sin(t*7+i*1.4)*.70;az=sign*(.45+Math.sin(t*6+i)*.65);el=-.48;sz=Math.sin(t*4)*.19;u.body.position.y=.10*Math.abs(Math.sin(t*7))}
+  if(inAir){thigh=-.56+sign*.14;knee=.88;ankle=-.24;ar=-.72;az=sign*.80;el=-.28;sx=.20;}
+  if(land>0){thigh-=land*2;knee+=land*4;ar-=land;}
+  if(emote==='wave'&&i===1){az=-.25;ar=-.22;el=-.7+Math.sin(gesture*14)*.35;}
+  if(emote==='bow'){sx=.58*Math.min(1,gesture*4)*Math.max(.25,1-gesture*.15);headX=.25;ar=.12;}
+  if(emote==='cheer'||emote==='cast'){az=sign*(-.72+.13*Math.sin(gesture*10));ar=-.76+.16*Math.cos(gesture*9);el=-.42;}
+  if(emote==='sit'){thigh=-1.1;knee=1.24;ar=-.27;u.body.position.y=-.43+relax;sx=.12;}
+  if(emote==='stretch'){az=sign*(-.95+.08*Math.sin(t*3));ar=-.4;el=-.05;sx=-.12;}
+  pose(u.legs[i],thigh,0,sign*.025*w);pose(u.knees[i],knee);pose(u.feet?.[i],ankle);
+  pose(u.arms[i],ar,0,az);pose(u.elbows[i],el,0,emote==='wave'&&i===1?-.75+Math.sin(gesture*14)*.34:0);
  }
- if(u.spine)u.spine.rotation.z=dancing?Math.sin(t*3)*.15:0;
- if(u.head)u.head.rotation.x=emote==='bow'?.35:0;
- if(emote==='wave'&&u.arms[1]){u.arms[1].rotation.z=-.15+Math.sin(t*7)*.35;if(u.elbows[1])u.elbows[1].rotation.z=-.75}
- if(emote==='bow'&&u.spine)u.spine.rotation.x=.4;else if(u.spine)u.spine.rotation.x=running?.16:0;
- if(emote==='cheer'||emote==='cast'){for(let i=0;i<2;i++)if(u.arms[i]){u.arms[i].rotation.z=(i===0?1:-1)*(-.75);u.arms[i].rotation.x=-.65}}
- if(emote==='sit'){u.body.position.y=-.42;u.legs.forEach(l=>{if(l)l.rotation.x=-1.0});u.knees.forEach(l=>{if(l)l.rotation.x=1.15})}
+ pose(u.spine,sx,Math.sin(p)*.11*w,sz);
+ pose(u.head,headX+Math.sin(t*1.5)*.025,Math.sin(t*.9)*.05*(1-w),-sz*.4);
  }
  function loop(ms){requestAnimationFrame(loop);let dt=Math.min((ms-last)/1000||.016,.05),t=ms/1000;last=ms;
  let mx=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+move.x,mz=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+move.y;
  if(!paused&&!rideCar&&keys.has('Space')&&jumpY<=.001){jumpV=6.0;jumpY=.01}if(jumpY>0||jumpV>0){jumpV-=16.4*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0}pos.y=.12+jumpY;
- if(emoteUntil&&t>emoteUntil&&['wave','bow','cheer'].includes(mode)){mode='';emoteUntil=0}if(t>hitUntil&&mode==='cast')mode='';
+ if(emoteUntil&&t>emoteUntil&&['wave','bow','cheer','dance','stretch','spin'].includes(mode)){mode='';emoteUntil=0}if(t>hitUntil&&mode==='cast')mode='';
 
- let walking=!paused&&Math.hypot(mx,mz)>.1;if(rideCar){pos.x=rideCar.g.position.x;pos.z=rideCar.g.position.z;walking=false;player.visible=false}else player.visible=true;if(walking){mode='';let l=Math.hypot(mx,mz);mx/=Math.max(l,1);mz/=Math.max(l,1);let dx=mx*Math.cos(yaw)+mz*Math.sin(yaw),dz=mz*Math.cos(yaw)-mx*Math.sin(yaw),speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?7.4:4.85;let xx=T.MathUtils.clamp(pos.x+dx*speed*dt,-49,49),zz=T.MathUtils.clamp(pos.z+dz*speed*dt,-49,49);if(!blocked(xx,pos.z))pos.x=xx;if(!blocked(pos.x,zz))pos.z=zz;if(blocked(pos.x,pos.z)){for(let o of blockers){if(Math.abs(pos.x-o.x)<o.w&&Math.abs(pos.z-o.z)<o.d){let dx=o.w-Math.abs(pos.x-o.x),dz=o.d-Math.abs(pos.z-o.z);if(dx<dz)pos.x=o.x+(pos.x>=o.x?1:-1)*(o.w+.07);else pos.z=o.z+(pos.z>=o.z?1:-1)*(o.d+.07)}}}{let a=Math.atan2(dx,dz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12)}}
- animateChar(player,walking,t,mode==='dance',mode,walking&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),jumpY>.05);for(let m of guardians){if(!m.hp&&t>m.respawn){m.hp=100;m.g.visible=true;m.fill.scale.x=1;m.fill.position.x=0}if(m.hp){m.body.position.y=.60+Math.sin(t*3+m.g.position.x)*.08;m.g.rotation.y=Math.atan2(pos.x-m.g.position.x,pos.z-m.g.position.z);m.bar.quaternion.copy(camera.quaternion).premultiply(m.g.quaternion.clone().invert())}}if(mode==='hit'){let arm=player.userData.arms[1];if(arm)arm.rotation.x=Math.sin(t*16)*1.3-1;if(t>lastSend+.8)mode=''}
+ let walking=!paused&&Math.hypot(mx,mz)>.1;if(rideCar){pos.x=rideCar.g.position.x;pos.z=rideCar.g.position.z;walking=false;player.visible=false}else player.visible=true;if(walking){let ox=pos.x,oz=pos.z;mode='';let l=Math.hypot(mx,mz);mx/=Math.max(l,1);mz/=Math.max(l,1);let dx=mx*Math.cos(yaw)+mz*Math.sin(yaw),dz=mz*Math.cos(yaw)-mx*Math.sin(yaw),speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?7.4:4.85;let xx=T.MathUtils.clamp(pos.x+dx*speed*dt,-49,49),zz=T.MathUtils.clamp(pos.z+dz*speed*dt,-49,49);if(!blocked(xx,pos.z))pos.x=xx;if(!blocked(pos.x,zz))pos.z=zz;if(blocked(pos.x,pos.z)){for(let o of blockers){if(Math.abs(pos.x-o.x)<o.w&&Math.abs(pos.z-o.z)<o.d){let dx=o.w-Math.abs(pos.x-o.x),dz=o.d-Math.abs(pos.z-o.z);if(dx<dz)pos.x=o.x+(pos.x>=o.x?1:-1)*(o.w+.07);else pos.z=o.z+(pos.z>=o.z?1:-1)*(o.d+.07)}}}{let a=Math.atan2(dx,dz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12)}walking=Math.hypot(pos.x-ox,pos.z-oz)>.0001}
+ if(mode==='spin'&&!walking)player.rotation.y+=dt*5.5;animateChar(player,walking,t,mode==='dance',mode,walking&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),jumpY>.05);for(let m of guardians){if(!m.hp&&t>m.respawn){m.hp=100;m.g.visible=true;m.fill.scale.x=1;m.fill.position.x=0}if(m.hp){m.body.position.y=.60+Math.sin(t*3+m.g.position.x)*.08;m.g.rotation.y=Math.atan2(pos.x-m.g.position.x,pos.z-m.g.position.z);m.bar.quaternion.copy(camera.quaternion).premultiply(m.g.quaternion.clone().invert())}}if(mode==='hit'){let arm=player.userData.arms[1];if(arm)arm.rotation.x=Math.sin(t*16)*1.3-1;if(t>lastSend+.8)mode=''}
  for(let c of crystals){c.o.position.y=c.y+Math.sin(t*1.5+c.off)*.17;c.o.rotation.y=t*.45+c.off}
  for(let i=spells.length-1;i>=0;i--){let a=spells[i];a.age+=dt;a.g.position.addScaledVector(a.dir,dt*10.5);a.g.rotation.z+=dt*4;a.g.scale.setScalar(1+a.age*.65);a.material.opacity=Math.max(0,1-a.age/1.0);if(a.age>1.05){scene.remove(a.g);a.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});a.material.dispose();spells.splice(i,1)}}
  if(snowing){snow.position.set(pos.x,0,pos.z);for(let i=0;i<snowCount;i++){let k=i*3;snowPositions[k+1]-=dt*(1.25+rand(i)*1.3);snowPositions[k]+=.22*dt;if(snowPositions[k+1]<0)snowPositions[k+1]=20;if(snowPositions[k]>28)snowPositions[k]=-28}snowGeo.attributes.position.needsUpdate=true;}
