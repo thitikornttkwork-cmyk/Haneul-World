@@ -1,4 +1,17 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"/><meta name="theme-color" content="#203945"/><meta name="description" content="Explore a Korean city and learn Korean with vocabulary, example sentences, conversation, and stories."/><title>Haneul World · 하늘 월드</title></head><body>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"/><meta name="theme-color" content="#203945"/><meta name="description" content="Explore a Korean city and learn Korean with vocabulary, example sentences, conversation, and stories."/><title>Haneul World · 하늘 월드</title>
+<!-- mobile-input-guard:v1 -->
+<style id="mobile-input-guard">
+@media (any-pointer: coarse) {
+  html, body { overscroll-behavior: none; touch-action: manipulation; }
+  body, body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
+  button, [role="button"], a { touch-action: manipulation; }
+  #world, #joystick, #joystick *, .touch-right, .touch-right *, .actionbar button { touch-action: none !important; -webkit-user-drag: none; }
+  img { -webkit-user-drag: none; }
+  input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable]:not([contenteditable="false"]) { font-size: max(16px, 1em) !important; }
+}
+</style>
+</head><body>
 <div id="app"><canvas id="world" aria-label="Interactive 3D Korean town"></canvas><div id="vignette"></div><div id="bubbles"></div>
 <header class="hud"><div class="brand"><span class="logo">하</span><div><strong>HANEUL WORLD</strong><small>하늘 월드</small></div></div><div class="hud-right"><span id="onlineState" class="pill"><i></i> Solo</span><button id="lang" class="hud-btn">EN</button><button id="sound" class="hud-btn" aria-label="Sound">♫</button><button id="settings" class="hud-btn" aria-label="Settings">⚙</button></div></header>
 <div id="area"><span class="eyebrow">한울시 / HANEUL CITY</span><strong id="areaName">Welcome Plaza</strong><small id="progress">0 / 600 words reviewed</small></div>
@@ -10,4 +23,30 @@
 <div id="toast" role="status" hidden></div>
 <div id="modal" hidden><section class="panel" role="dialog" aria-modal="true"><header class="panel-head"><div><small id="panelOverline">HANEUL WORLD</small><h1 id="panelTitle"></h1></div><button id="close" aria-label="Close">×</button></header><div id="panelBody"></div></section></div>
 <div id="welcome"><span class="cover-credit">CONCEPT ART · 하늘 왕국</span><section class="welcome-card"><div class="welcome-top"><span class="logo big">하</span><span>하늘 월드</span></div><h1>Haneul<br/>World<span>.</span></h1><p>한국어로 만나는 새로운 세상</p><div class="welcome-sub">A city to explore. A language to discover.</div><label>Game language / ภาษาเกม</label><div class="language-row"><button data-lang="en" class="chosen">English</button><button data-lang="th">ภาษาไทย</button></div><label id="nameLabel">Your name</label><input id="playerName" maxlength="24" value="Traveller" autocomplete="off"/><button id="start" class="primary">Enter Haneul City <span>→</span></button><small id="loadStatus">Loading 3D city…</small></section></div>
-</div><script type="module" src="/src/main.js"></script></body></html>
+</div><script type="module" src="/src/main.js"></script>
+<script id="mobile-input-events">
+(() => {
+  const coarse = matchMedia('(any-pointer: coarse)');
+  const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  const protectedSurface = "#world, #joystick, #joystick *, .touch-right, .touch-right *, .actionbar button, button, [role='button']";
+  const closest = (target, selector) => target instanceof Element ? target.closest(selector) : null;
+  const protectedTouches = new Set();
+  function blockNativeMenu(event) { if (coarse.matches && !closest(event.target, editable)) event.preventDefault(); }
+  for (const type of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(type, blockNativeMenu, {capture:true, passive:false});
+  document.addEventListener('touchstart', event => {
+    for (const touch of event.changedTouches) if (!closest(touch.target, editable) && closest(touch.target, protectedSurface)) protectedTouches.add(touch.identifier);
+  }, {capture:true, passive:false});
+  document.addEventListener('touchmove', event => {
+    if (event.touches.length > 1 && protectedTouches.size && event.cancelable) event.preventDefault();
+  }, {capture:true, passive:false});
+  for (const type of ['touchend','touchcancel']) document.addEventListener(type, event => {
+    for (const touch of event.changedTouches) protectedTouches.delete(touch.identifier);
+  }, {capture:true, passive:true});
+  for (const type of ['gesturestart','gesturechange','gestureend']) document.addEventListener(type, event => {
+    if (coarse.matches && !closest(event.target,editable) && (protectedTouches.size || closest(event.target,protectedSurface)) && event.cancelable) event.preventDefault();
+  }, {capture:true, passive:false});
+  window.addEventListener('blur', () => protectedTouches.clear());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) protectedTouches.clear(); });
+})();
+</script>
+</body></html>
