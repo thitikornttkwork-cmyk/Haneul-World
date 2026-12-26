@@ -107,4 +107,4 @@ updateLang();setMusic();window.speechSynthesis?.getVoices();
 q('[data-cast]').forEach(b=>b.onclick=()=>cast(b.dataset.cast));q('[data-emote]').forEach(b=>b.onclick=()=>emote(b.dataset.emote));click('jump',()=>world?.jump());click('emotes',toggleEmotes);
 
 
-;(()=>{let bar=document.querySelector(".actionbar");if(!bar)return;bar.classList.add("follow-player-skills");const update=()=>{let q=world?.screen?.("self"),w=innerWidth,h=innerHeight,half=bar.offsetWidth/2+8;bar.style.setProperty("left",Math.max(half,Math.min(w-half,q?.x??w/2))+"px","important");bar.style.setProperty("top",Math.max(100,Math.min(h-(w<650?155:105),(q?.y??h*.5)+110))+"px","important");bar.hidden=!gameStarted||!!activePanel;requestAnimationFrame(update)};requestAnimationFrame(update)})();
+;(()=>{let bar=document.querySelector(".actionbar");if(!bar)return;bar.classList.add("follow-player-skills");const update=()=>{bar.hidden=!gameStarted||!!activePanel;requestAnimationFrame(update)};requestAnimationFrame(update)})();
