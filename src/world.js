@@ -114,7 +114,7 @@ export function makeWorld(canvas,onNear,onReady){
  cyl(town,.14,.18,1.7,18,.85,25,'#9a7252');let target=cyl(town,.55,.55,.15,18,1.75,25,'#b08c62');target.rotation.x=Math.PI/2;ball(town,.18,18,1.75,25.13,'#e2b088');interact.push({id:'target',ko:'연습 표적',en:'Practice target',th:'เป้าฝึกซ้อม',x:18,z:26,action:'target',range:2.6});
 
  const activities=[[-12,6,'사진 찍기','Take a photo','ถ่ายรูป','사진을 찍어요.','cheer'],[12,6,'꽃 구경','Look at flowers','ชมดอกไม้','꽃이 예뻐요.','bow'],[-14,25,'차 마시기','Drink tea','ดื่มชา','차를 마셔요.','sit'],[9,42,'소원 빌기','Make a wish','อธิษฐาน','소원을 빌어요.','cheer'],[-18,42,'책 읽기','Read a book','อ่านหนังสือ','책을 읽어요.','sit'],[24,29,'간식 먹기','Have a snack','กินของว่าง','간식을 먹어요.','wave']];
- for(const [i,a] of activities.entries()){let [x,z,ko,en,th,line,gesture]=a;let disk=cyl(town,.65,.65,.06,x,.09,z,'#ecc78f');let ring=mesh(town,new T.TorusGeometry(.59,.035,8,24),mat('#f3c272',.7,.15),x,.16,z);ring.rotation.x=Math.PI/2;let pole=cyl(town,.04,.06,1.4,x,.74,z,'#526f79');sign(town,ko,1.8,.46,x,1.43,z,'#314a51');interact.push({id:'activity'+i,ko,en,th,line,gesture,x,z,action:'activity',range:2.5})}
+ activities.push([-9,12,"종이 접기","Fold paper","พับกระดาษ","종이를 접어요.","cast"],[13,20,"연 날리기","Fly a kite","เล่นว่าว","연을 날려요.","cheer"],[-12,32,"시장 구경","Visit the market","เดินตลาด","시장을 구경해요.","wave"],[8,31,"노래 부르기","Sing a song","ร้องเพลง","노래를 불러요.","dance"]);for(const [i,a] of activities.entries()){let [x,z,ko,en,th,line,gesture]=a;let disk=cyl(town,.65,.65,.06,x,.09,z,'#ecc78f');let ring=mesh(town,new T.TorusGeometry(.59,.035,8,24),mat('#f3c272',.7,.15),x,.16,z);ring.rotation.x=Math.PI/2;let pole=cyl(town,.04,.06,1.4,x,.74,z,'#526f79');sign(town,ko,1.8,.46,x,1.43,z,'#314a51');interact.push({id:'activity'+i,ko,en,th,line,gesture,x,z,action:'activity',range:2.5})}
  const avatarCache=new Map(),avatarTasks=new Map();let allCharacters=[];
  function loadAvatar(g,index){const key=index%3;g.userData.avatar=key;if(avatarCache.has(key)){attachAvatar(g,avatarCache.get(key));return}if(!avatarTasks.has(key))avatarTasks.set(key,models[key].then(o=>{if(o)avatarCache.set(key,o);return o}));avatarTasks.get(key).then(o=>{if(o&&g.userData.avatar===key&&!g.userData.loaded)attachAvatar(g,o)})}
  function attachAvatar(g,source){
@@ -159,16 +159,16 @@ export function makeWorld(canvas,onNear,onReady){
  m.run+=(Number(running)-m.run)*Math.min(1,dt*12);
  if(m.air&&!inAir)m.landing=1;m.air=inAir;m.landing=Math.max(0,m.landing-dt*5);
  if(emote!==m.emote){m.emote=emote;m.since=t;}
- let w=m.weight,rn=m.run,p=m.phase+=dt*(10+rn*7)*w,gesture=t-m.since;
+ let w=m.weight,rn=m.run,p=m.phase+=dt*(8.2+rn*5)*w,gesture=t-m.since;
  let relax=Math.sin(t*2)*.018,step=Math.abs(Math.sin(p)),land=Math.sin(m.landing*Math.PI)*.13;
  let pose=(b,x=0,y=0,z=0)=>{if(b){let k=Math.min(1,dt*21);b.rotation.x+=(x-b.rotation.x)*k;b.rotation.y+=(y-b.rotation.y)*k;b.rotation.z+=(z-b.rotation.z)*k;}};
- u.body.position.y=relax+w*step*(.07+rn*.075)-land;
+ u.body.position.y=relax+w*step*(.025+rn*.035)-land;
  let sx=rn*.24*w,sz=Math.sin(p)*.07*w,headX=-sx*.35;
  for(let i=0;i<2;i++){
   let sign=i===0?1:-1,ph=p+i*Math.PI,swing=Math.sin(ph),lift=Math.max(0,-swing);
-  let thigh=w*swing*(.65+rn*.32),knee=w*lift*(.85+rn*.40),ankle=-w*lift*.28;
+  let thigh=w*swing*(.82+rn*.30),knee=w*lift*(1.12+rn*.35),ankle=-w*lift*.42;
   let ar=-w*swing*(.62+rn*.39),az=sign*(1.24-w*.06),el=-.16-w*(.28+rn*.60)*(.5+.5*Math.cos(ph));
-  if(dancing){thigh+=Math.sin(t*7+i*2.7)*.45;knee+=Math.max(0,Math.sin(t*7+i*2.7))*.65;ar=Math.sin(t*7+i*1.4)*.70;az=sign*(.45+Math.sin(t*6+i)*.65);el=-.48;sz=Math.sin(t*4)*.19;u.body.position.y=.10*Math.abs(Math.sin(t*7))}
+  if(dancing){thigh+=Math.sin(t*7+i*2.7)*.45;knee+=Math.max(0,Math.sin(t*7+i*2.7))*.65;ar=Math.sin(t*7+i*1.4)*.70;az=sign*(.45+Math.sin(t*6+i)*.65);el=-.48;sz=Math.sin(t*4)*.19;u.body.position.y=.14+.06*Math.abs(Math.sin(t*7))}
   if(inAir){thigh=-.56+sign*.14;knee=.88;ankle=-.24;ar=-.72;az=sign*.80;el=-.28;sx=.20;}
   if(land>0){thigh-=land*2;knee+=land*4;ar-=land;}
   if(emote==='wave'&&i===1){az=-.25;ar=-.22;el=-.7+Math.sin(gesture*14)*.35;}
