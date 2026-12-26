@@ -159,14 +159,17 @@ export function makeWorld(canvas,onNear,onReady){
  m.run+=(Number(running)-m.run)*Math.min(1,dt*12);
  if(m.air&&!inAir)m.landing=1;m.air=inAir;m.landing=Math.max(0,m.landing-dt*5);
  if(emote!==m.emote){m.emote=emote;m.since=t;}
- let w=m.weight,rn=m.run,p=m.phase+=dt*(8.2+rn*5)*w,gesture=t-m.since;
+ let w=m.weight,rn=m.run;
+ let moved=m.prevX===undefined?0:Math.hypot(g.position.x-m.prevX,g.position.z-m.prevZ);m.prevX=g.position.x;m.prevZ=g.position.z;
+ // Advance only with real displacement, not while blocked or standing.
+ let travel=Math.min(moved,.65),p=m.phase+=walk&&!inAir?travel*2*Math.PI/(1.32+rn*.48):0,gesture=t-m.since;
  let relax=Math.sin(t*2)*.018,step=Math.abs(Math.sin(p)),land=Math.sin(m.landing*Math.PI)*.13;
  let pose=(b,x=0,y=0,z=0)=>{if(b){let k=Math.min(1,dt*21);b.rotation.x+=(x-b.rotation.x)*k;b.rotation.y+=(y-b.rotation.y)*k;b.rotation.z+=(z-b.rotation.z)*k;}};
- u.body.position.y=relax+w*step*(.025+rn*.035)-land;
+ u.body.position.y=relax*(1-w)+w*step*(.012+rn*.018)-land;
  let sx=rn*.24*w,sz=Math.sin(p)*.07*w,headX=-sx*.35;
  for(let i=0;i<2;i++){
   let sign=i===0?1:-1,ph=p+i*Math.PI,swing=Math.sin(ph),lift=Math.max(0,-swing);
-  let thigh=w*swing*(.82+rn*.30),knee=w*lift*(1.12+rn*.35),ankle=-w*lift*.42;
+  let thigh=w*swing*(.55+rn*.24),knee=w*lift*(.76+rn*.28),ankle=-w*lift*.27;
   let ar=-w*swing*(.62+rn*.39),az=sign*(1.24-w*.06),el=-.16-w*(.28+rn*.60)*(.5+.5*Math.cos(ph));
   if(dancing){thigh+=Math.sin(t*7+i*2.7)*.45;knee+=Math.max(0,Math.sin(t*7+i*2.7))*.65;ar=Math.sin(t*7+i*1.4)*.70;az=sign*(.45+Math.sin(t*6+i)*.65);el=-.48;sz=Math.sin(t*4)*.19;u.body.position.y=.14+.06*Math.abs(Math.sin(t*7))}
   if(inAir){thigh=-.56+sign*.14;knee=.88;ankle=-.24;ar=-.72;az=sign*.80;el=-.28;sx=.20;}
@@ -189,7 +192,7 @@ export function makeWorld(canvas,onNear,onReady){
  if(!paused&&!rideCar&&keys.has('Space')&&jumpY<=.001){jumpV=6.0;jumpY=.01}if(jumpY>0||jumpV>0){jumpV-=16.4*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0}pos.y=.12+jumpY;
  if(emoteUntil&&t>emoteUntil&&['wave','bow','cheer','dance','stretch','spin'].includes(mode)){mode='';emoteUntil=0}if(t>hitUntil&&mode==='cast')mode='';
 
- let walking=!paused&&Math.hypot(mx,mz)>.1;if(rideCar){pos.x=rideCar.g.position.x;pos.z=rideCar.g.position.z;walking=false;player.visible=false}else player.visible=true;if(walking){let ox=pos.x,oz=pos.z;mode='';let l=Math.hypot(mx,mz);mx/=Math.max(l,1);mz/=Math.max(l,1);let dx=mx*Math.cos(yaw)+mz*Math.sin(yaw),dz=mz*Math.cos(yaw)-mx*Math.sin(yaw),speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?7.4:4.85;let xx=T.MathUtils.clamp(pos.x+dx*speed*dt,-49,49),zz=T.MathUtils.clamp(pos.z+dz*speed*dt,-49,49);if(!blocked(xx,pos.z))pos.x=xx;if(!blocked(pos.x,zz))pos.z=zz;if(blocked(pos.x,pos.z)){for(let o of blockers){if(Math.abs(pos.x-o.x)<o.w&&Math.abs(pos.z-o.z)<o.d){let dx=o.w-Math.abs(pos.x-o.x),dz=o.d-Math.abs(pos.z-o.z);if(dx<dz)pos.x=o.x+(pos.x>=o.x?1:-1)*(o.w+.07);else pos.z=o.z+(pos.z>=o.z?1:-1)*(o.d+.07)}}}{let a=Math.atan2(dx,dz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12)}walking=Math.hypot(pos.x-ox,pos.z-oz)>.0001}
+ let walking=!paused&&Math.hypot(mx,mz)>.1;if(rideCar){pos.x=rideCar.g.position.x;pos.z=rideCar.g.position.z;walking=false;player.visible=false}else player.visible=true;if(walking){let ox=pos.x,oz=pos.z;mode='';let l=Math.hypot(mx,mz);mx/=Math.max(l,1);mz/=Math.max(l,1);let dx=mx*Math.cos(yaw)+mz*Math.sin(yaw),dz=mz*Math.cos(yaw)-mx*Math.sin(yaw),speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?6.4:3.6;let xx=T.MathUtils.clamp(pos.x+dx*speed*dt,-49,49),zz=T.MathUtils.clamp(pos.z+dz*speed*dt,-49,49);if(!blocked(xx,pos.z))pos.x=xx;if(!blocked(pos.x,zz))pos.z=zz;if(blocked(pos.x,pos.z)){for(let o of blockers){if(Math.abs(pos.x-o.x)<o.w&&Math.abs(pos.z-o.z)<o.d){let dx=o.w-Math.abs(pos.x-o.x),dz=o.d-Math.abs(pos.z-o.z);if(dx<dz)pos.x=o.x+(pos.x>=o.x?1:-1)*(o.w+.07);else pos.z=o.z+(pos.z>=o.z?1:-1)*(o.d+.07)}}}{let a=Math.atan2(dx,dz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12)}walking=Math.hypot(pos.x-ox,pos.z-oz)>.0001}
  if(mode==='spin'&&!walking)player.rotation.y+=dt*5.5;animateChar(player,walking,t,mode==='dance',mode,walking&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),jumpY>.05);for(let m of guardians){if(!m.hp&&t>m.respawn){m.hp=100;m.g.visible=true;m.fill.scale.x=1;m.fill.position.x=0}if(m.hp){m.body.position.y=.60+Math.sin(t*3+m.g.position.x)*.08;m.g.rotation.y=Math.atan2(pos.x-m.g.position.x,pos.z-m.g.position.z);m.bar.quaternion.copy(camera.quaternion).premultiply(m.g.quaternion.clone().invert())}}if(mode==='hit'){let arm=player.userData.arms[1];if(arm)arm.rotation.x=Math.sin(t*16)*1.3-1;if(t>lastSend+.8)mode=''}
  for(let c of crystals){c.o.position.y=c.y+Math.sin(t*1.5+c.off)*.17;c.o.rotation.y=t*.45+c.off}
  for(let i=spells.length-1;i>=0;i--){let a=spells[i];a.age+=dt;a.g.position.addScaledVector(a.dir,dt*10.5);a.g.rotation.z+=dt*4;a.g.scale.setScalar(1+a.age*.65);a.material.opacity=Math.max(0,1-a.age/1.0);if(a.age>1.05){scene.remove(a.g);a.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});a.material.dispose();spells.splice(i,1)}}
@@ -199,7 +202,7 @@ export function makeWorld(canvas,onNear,onReady){
  for(let i=0;i<pets.length;i++){let g=pets[i],o=g.userData.origin;g.position.x=o.x+Math.sin(t*.5+i)*1.7;g.position.z=o.z+Math.cos(t*.5+i)*1.4;g.rotation.y=Math.atan2(Math.cos(t*.5+i),-Math.sin(t*.5+i));for(let j=0;j<g.userData.legs.length;j++)g.userData.legs[j].rotation.x=Math.sin(t*8+i+([0,3].includes(j)?0:Math.PI))*.54;g.userData.tail.rotation.z=Math.sin(t*6+i)*.4;let dd=g.position.distanceTo(pos);if(dd<1.8&&dd<dist){closest={id:'pet'+i,ko:'동물',en:'Pet',th:'สัตว์เลี้ยง',action:'pet',x:g.position.x,z:g.position.z};dist=dd}}
  for(const [i,car] of cars.entries()){const z0=i===0?-37:3,z1=51,x0=-43,x1=43,w=x1-x0,h=z1-z0,L=2*(w+h),offset=(i?L*.48:25),s=((t*2.2+offset)%L+L)%L;let x,z,a;if(s<w){x=x0+s;z=z0;a=Math.PI/2}else if(s<w+h){x=x1;z=z0+s-w;a=0}else if(s<2*w+h){x=x1-(s-w-h);z=z1;a=-Math.PI/2}else{x=x0;z=z1-(s-2*w-h);a=Math.PI}car.g.position.set(x,0,z);car.g.rotation.y=a;if(rideCar===car){pos.x=x;pos.z=z}}
  for(let i=0;i<cars.length;i++){let car=cars[i];let dd=car.g.position.distanceTo(pos);if((dd<4.5&&dd<dist)||rideCar===car){closest={id:'bus'+i,ko:rideCar?'버스에서 내리다':'버스에 타다',en:rideCar?'Get off bus':'Board bus',th:rideCar?'ลงรถเมล์':'ขึ้นรถเมล์',action:'bus',bus:i,x:car.g.position.x,z:car.g.position.z};dist=dd;if(rideCar)break}}near=closest;let code=near?.id||'';if(code!==lastNear){onNear(near);lastNear=code}
- for(let [id,r] of remotes){r.g.position.lerp(r.target,.14);r.g.rotation.y=r.rot;animateChar(r.g,r.moving,t,r.emote==='dance',r.emote)}
+ for(let [id,r] of remotes){let ox=r.g.position.x,oz=r.g.position.z;r.g.position.lerp(r.target,.14);r.g.rotation.y=r.rot;animateChar(r.g,Math.hypot(r.g.position.x-ox,r.g.position.z-oz)>dt*.055,t,r.emote==='dance',r.emote)}
  let camDist=distance;for(let d=3;d<distance;d+=.45){let xx=pos.x+Math.sin(yaw)*d*Math.cos(pitch),zz=pos.z+Math.cos(yaw)*d*Math.cos(pitch);if(blocked(xx,zz)){camDist=Math.max(3.0,d-.6);break}}targetCam.set(pos.x+Math.sin(yaw)*camDist*Math.cos(pitch),pos.y+Math.sin(pitch)*camDist+1.8,pos.z+Math.cos(yaw)*camDist*Math.cos(pitch));camera.position.lerp(targetCam,.16);camera.lookAt(pos.x,pos.y+1.4,pos.z);
  sun.position.set(pos.x-30,50,pos.z+25);sun.target.position.copy(pos);renderer.render(scene,camera);
  }
